@@ -419,7 +419,14 @@ func renderPlayground(args map[string]string, ctx RenderContext) (string, []lmsI
 	if title == "" {
 		title = "Playground"
 	}
-	pageURL := (&url.URL{Path: "/" + path.Join(ctx.PublicRel, src)}).EscapedPath() + "#theme=light"
+	// A folder's index.html is addressed as the folder (…/play/): net/http
+	// redirects …/index.html there, and a frame whose address differs from its
+	// src reloads, losing its state, when the client changes only #theme=.
+	pagePath := "/" + path.Join(ctx.PublicRel, src)
+	if path.Base(src) == "index.html" {
+		pagePath = strings.TrimSuffix(pagePath, "index.html")
+	}
+	pageURL := (&url.URL{Path: pagePath}).EscapedPath() + "#theme=light"
 
 	out := `<div class="lms-playground" style="` + html.EscapeString(style) + `">` +
 		`<iframe src="` + html.EscapeString(pageURL) + `" title="` + html.EscapeString(title) +

@@ -39,7 +39,7 @@ func TestRenderPlayground(t *testing.T) {
 		{name: "good src", sc: `{{< LMS t="playground" src="play/index.html" >}}`, status: StatusOK,
 			want: []string{
 				`<div class="lms-playground" style="--lms-pg-h:28rem">`,
-				`<iframe src="/content/c/l/s/play/index.html#theme=light" title="Playground" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer"></iframe>`,
+				`<iframe src="/content/c/l/s/play/#theme=light" title="Playground" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer"></iframe>`,
 				`<button type="button" class="lms-pg-full" aria-label="Full screen" hidden>`,
 			}},
 		{name: "ratio wins over height", sc: `{{< LMS t="playground" src="play/index.html" ratio="16:9" height="10rem" >}}`,
@@ -59,7 +59,7 @@ func TestRenderPlayground(t *testing.T) {
 		{name: "page not in folder", sc: `{{< LMS t="playground" src="play/nope.html" >}}`, status: StatusErrors, msg: "page not found", empty: true},
 		{name: "folder missing", sc: `{{< LMS t="playground" src="gone/index.html" >}}`, status: StatusErrors, msg: "folder not found", empty: true},
 		{name: "remote loads", sc: `{{< LMS t="playground" src="remote/index.html" >}}`, status: StatusWarnings,
-			want: []string{`<iframe src="/content/c/l/s/remote/index.html#theme=light"`},
+			want: []string{`<iframe src="/content/c/l/s/remote/#theme=light"`},
 			msg:  "remote content (remote/index.html, remote/mod.mjs, remote/style.css); it will fail offline"},
 		{name: "attribute escaping", sc: `{{< LMS t="playground" src="play/index.html" title="a&lt;b> &quot;q" >}}`,
 			status: StatusOK, want: []string{`title="a&amp;lt;b&gt; &amp;quot;q"`}},
