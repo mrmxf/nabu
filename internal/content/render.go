@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"io/fs"
+	"mime"
 	"path"
 	"regexp"
 	"strings"
@@ -370,6 +371,111 @@ func copyBundleAsset(src source.Tree, bundleDir, publicRel, ref string, assets A
 		return "", &lmsIssue{StatusWarnings, fmt.Sprintf("copy file %s: %v", ref, err)}
 	}
 	return url, nil
+}
+
+// Caps on one copied folder (a playground's): past either, copyBundleDir copies
+// nothing and returns an ERROR, so a stray node_modules or video never lands in
+// the public tree.
+const (
+	bundleDirMaxFiles = 200
+	bundleDirMaxBytes = 20 << 20
+)
+
+// copyBundleDir copies every file under bundleDir/dir (inside src) into the
+// public tree under publicRel/dir, keeping the folder layout, and returns how
+// many files it copied. dir is bundle-relative and must be a sub-folder: the
+// bundle root itself (which holds the slide's own markdown) and any `..` escape
+// are ERRORs, as are a missing folder and a folder over the caps. Dot-files and
+// dot-folders (.git, .DS_Store) and non-regular files are skipped. The walk uses
+// src's fs.FS, never os.*, so it works the same on disk and on embedded trees. A
+// nil sink validates and counts without copying. Per-file copy failures come
+// back as WARNINGS, like a missing image.
+func copyBundleDir(src source.Tree, bundleDir, publicRel, dir string, assets AssetSink) (int, []lmsIssue) {
+	dir = path.Clean(dir)
+	if dir == "." || path.IsAbs(dir) || !withinBundle(dir) {
+		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf("folder %q must be a sub-folder of the slide's bundle", dir)}}
+	}
+	root := path.Join(bundleDir, dir)
+	if src.IsZero() {
+		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf("folder not found: %s", dir)}}
+	}
+	if st, err := fs.Stat(src.FS, root); err != nil || !st.IsDir() {
+		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf("folder not found: %s", src.Where(root))}}
+	}
+
+	var refs []string // bundle-relative, e.g. play/js/app.js
+	var total int64
+	errTooBig := fmt.Errorf("over the cap")
+	err := fs.WalkDir(src.FS, root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if p != root && strings.HasPrefix(d.Name(), ".") {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		refs = append(refs, path.Join(dir, strings.TrimPrefix(p, root+"/")))
+		total += info.Size()
+		if len(refs) > bundleDirMaxFiles || total > bundleDirMaxBytes {
+			return errTooBig
+		}
+		return nil
+	})
+	if err == errTooBig {
+		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf(
+			"folder %s is too big: the limit is %d files and %d MB", dir, bundleDirMaxFiles, bundleDirMaxBytes>>20)}}
+	}
+	if err != nil {
+		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf("read folder %s: %v", dir, err)}}
+	}
+	if assets == nil {
+		return 0, nil
+	}
+	var issues []lmsIssue
+	n := 0
+	for _, ref := range refs {
+		if _, issue := copyBundleAsset(src, bundleDir, publicRel, ref, assets); issue != nil {
+			issues = append(issues, *issue)
+			continue
+		}
+		n++
+	}
+	return n, issues
+}
+
+// bundleContentTypes are the types a copied playground folder needs served
+// correctly. Go's built-in table lacks some (.woff2) and the deployed container
+// has no /etc/mime.types to fill the gap, so they are registered here: `nabu
+// serve` serves pb_public through net/http, which looks types up by extension.
+// `nabu build` output keeps the file names, and the static host types them.
+var bundleContentTypes = map[string]string{
+	".html":  "text/html; charset=utf-8",
+	".js":    "text/javascript; charset=utf-8",
+	".mjs":   "text/javascript; charset=utf-8",
+	".css":   "text/css; charset=utf-8",
+	".json":  "application/json",
+	".wasm":  "application/wasm",
+	".svg":   "image/svg+xml",
+	".png":   "image/png",
+	".webp":  "image/webp",
+	".woff2": "font/woff2",
+}
+
+func init() {
+	for ext, typ := range bundleContentTypes {
+		if err := mime.AddExtensionType(ext, typ); err != nil {
+			panic(err) // a typo in the table above
+		}
+	}
 }
 
 // resolveBundleFile turns a course/lesson frontmatter file reference (`logo`,
