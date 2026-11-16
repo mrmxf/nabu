@@ -26,9 +26,10 @@ import { agentConfig, type GroupDoc } from '$lib/yjs/pbProvider';
 // hydrateLms resolves them specially via the ChoiceContext / QuizContext below.
 //
 // Purely presentational widgets (define, steps, grid, vocab, toolcard, banner,
-// video, …) are absent for a different reason: they are rendered to plain HTML
-// at seed time and styled with CSS, so there is nothing to hydrate. See
-// nabu/internal/content/contentwidgets.go.
+// video, playground, …) are absent for a different reason: they are rendered to
+// plain HTML at seed time and styled with CSS, so there is nothing to mount. See
+// nabu/internal/content/contentwidgets.go. (playground gets a small hydration
+// pass for theme, height and full screen, not a component.)
 type Payload = Record<string, string>;
 type Factory = { component: Component<any>; props: (p: Payload) => Record<string, unknown> };
 

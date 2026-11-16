@@ -597,6 +597,51 @@ widgets:
         default: "16:9"
     required: [src]
 
+  playground:
+    title: Playground
+    description: >-
+      A small interactive web page you write yourself (HTML, CSS and JavaScript),
+      shown in a frame inside the slide. Put the page and everything it uses in a
+      folder in the slide's bundle (e.g. `play/index.html`); Nabu copies the whole
+      folder with the slide. SANDBOX RULE: the page runs with scripts allowed but
+      in a separate, locked-down space, so it can never see the student's sign-in, read
+      their work or talk to Nabu's server. OFFLINE RULE: everything must be in the
+      folder; a page that loads anything from the internet (http:// or https://)
+      gets a warning, because it breaks in a classroom with no Wi-Fi.
+    type: object
+    properties:
+      src:
+        title: Page
+        description: >-
+          The playground's start page, relative to the slide's bundle, ending in
+          .html (e.g. play/index.html). Its folder is copied with it.
+        type: string
+        pattern: "\\.html$"
+      title:
+        title: Title
+        description: Accessible title for the frame.
+        type: string
+        default: Playground
+      height:
+        title: Height
+        description: >-
+          Starting height as a CSS length (e.g. 28rem, 400px). A page using the
+          starter kit resizes itself to fit its content.
+        type: string
+        default: 28rem
+      ratio:
+        title: Aspect ratio
+        description: e.g. 16:9. Optional; when set it wins over height.
+        type: string
+        pattern: "^[0-9]{1,2}:[0-9]{1,2}$"
+      fullscreen:
+        title: Full-screen button
+        description: Show a button that opens the playground full screen.
+        type: string
+        enum: ["true", "false"]
+        default: "true"
+    required: [src]
+
   quiz:
     title: Self-check quiz
     description: >-

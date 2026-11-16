@@ -33,7 +33,7 @@ Available widget types (`t`) and their arguments are defined in
 
 Plus the **layout widgets** below: `callout`, `postit`, `define`, `steps`,
 `step`, `grid`, `col`, `proscons`, `vocab`, `toolcard`, `banner`, `itemtype`,
-`video`.
+`video`, `playground`.
 
 Unknown types or missing required args don't break the build; they are recorded
 against the slide's `content` status so you can spot them in `/_/`.
@@ -203,6 +203,16 @@ nothing.
 
 ```
 {{< LMS t="video" src="https://youtu.be/E0hrcDO3Noc" title="Workflow tools" >}}
+```
+
+`playground` — a small interactive page you write yourself, shown in a frame.
+Put it in a folder in the slide's bundle; `src` names its `.html` start page.
+It runs sandboxed (it can't see the student's sign-in or talk to Nabu) and
+must work offline: anything it loads from the internet earns a warning.
+Optional: `title`, `height` (default `28rem`), `ratio`, `fullscreen`.
+
+```
+{{< LMS t="playground" src="play/index.html" title="Mix a colour" >}}
 ```
 
 ## Self-check quizzes

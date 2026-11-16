@@ -243,7 +243,7 @@ func TestPresentationalWidgetsAreCatalogued(t *testing.T) {
 	}
 	for _, want := range []string{
 		"define", "steps", "step", "grid", "proscons", "col",
-		"vocab", "toolcard", "banner", "itemtype", "video", "include",
+		"vocab", "toolcard", "banner", "itemtype", "video", "include", "playground",
 	} {
 		if !have[want] {
 			t.Errorf("catalogue missing widget %q", want)
