@@ -102,7 +102,7 @@ func (r *GoldmarkRenderer) Render(src string, ctx RenderContext) (string, []lmsI
 	// included text as if the author had typed it. That ordering is what makes a
 	// shared _references.md resolve reference-style links; see expandIncludes.
 	src, issues := expandIncludes(src, ctx)
-	pre, preIssues, err := preprocessLMS(src, ctx.ChoiceIDs, ctx.QuizIDs)
+	pre, preIssues, err := preprocessLMSCtx(src, ctx)
 	issues = append(issues, preIssues...)
 	if err != nil {
 		return "", issues, err
@@ -382,25 +382,25 @@ const (
 )
 
 // copyBundleDir copies every file under bundleDir/dir (inside src) into the
-// public tree under publicRel/dir, keeping the folder layout, and returns how
-// many files it copied. dir is bundle-relative and must be a sub-folder: the
+// public tree under publicRel/dir, keeping the folder layout, and returns the
+// bundle-relative paths of the files it found (e.g. play/js/app.js). dir is bundle-relative and must be a sub-folder: the
 // bundle root itself (which holds the slide's own markdown) and any `..` escape
 // are ERRORs, as are a missing folder and a folder over the caps. Dot-files and
 // dot-folders (.git, .DS_Store) and non-regular files are skipped. The walk uses
 // src's fs.FS, never os.*, so it works the same on disk and on embedded trees. A
-// nil sink validates and counts without copying. Per-file copy failures come
+// nil sink validates and lists without copying. Per-file copy failures come
 // back as WARNINGS, like a missing image.
-func copyBundleDir(src source.Tree, bundleDir, publicRel, dir string, assets AssetSink) (int, []lmsIssue) {
+func copyBundleDir(src source.Tree, bundleDir, publicRel, dir string, assets AssetSink) ([]string, []lmsIssue) {
 	dir = path.Clean(dir)
 	if dir == "." || path.IsAbs(dir) || !withinBundle(dir) {
-		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf("folder %q must be a sub-folder of the slide's bundle", dir)}}
+		return nil, []lmsIssue{{StatusErrors, fmt.Sprintf("folder %q must be a sub-folder of the slide's bundle", dir)}}
 	}
 	root := path.Join(bundleDir, dir)
 	if src.IsZero() {
-		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf("folder not found: %s", dir)}}
+		return nil, []lmsIssue{{StatusErrors, fmt.Sprintf("folder not found: %s", dir)}}
 	}
 	if st, err := fs.Stat(src.FS, root); err != nil || !st.IsDir() {
-		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf("folder not found: %s", src.Where(root))}}
+		return nil, []lmsIssue{{StatusErrors, fmt.Sprintf("folder not found: %s", src.Where(root))}}
 	}
 
 	var refs []string // bundle-relative, e.g. play/js/app.js
@@ -431,25 +431,22 @@ func copyBundleDir(src source.Tree, bundleDir, publicRel, dir string, assets Ass
 		return nil
 	})
 	if err == errTooBig {
-		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf(
+		return nil, []lmsIssue{{StatusErrors, fmt.Sprintf(
 			"folder %s is too big: the limit is %d files and %d MB", dir, bundleDirMaxFiles, bundleDirMaxBytes>>20)}}
 	}
 	if err != nil {
-		return 0, []lmsIssue{{StatusErrors, fmt.Sprintf("read folder %s: %v", dir, err)}}
+		return nil, []lmsIssue{{StatusErrors, fmt.Sprintf("read folder %s: %v", dir, err)}}
 	}
 	if assets == nil {
-		return 0, nil
+		return refs, nil
 	}
 	var issues []lmsIssue
-	n := 0
 	for _, ref := range refs {
 		if _, issue := copyBundleAsset(src, bundleDir, publicRel, ref, assets); issue != nil {
 			issues = append(issues, *issue)
-			continue
 		}
-		n++
 	}
-	return n, issues
+	return refs, issues
 }
 
 // bundleContentTypes are the types a copied playground folder needs served

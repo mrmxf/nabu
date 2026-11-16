@@ -169,6 +169,14 @@ func maskCode(s string) (string, func(string) string) {
 // blocked: an unknown widget or bad arg still emits an element (so the author
 // sees their intent) but is reported so the slide's content status reflects it.
 func preprocessLMS(md string, choiceIDs, quizIDs []string) (string, []lmsIssue, error) {
+	return preprocessLMSCtx(md, RenderContext{ChoiceIDs: choiceIDs, QuizIDs: quizIDs})
+}
+
+// preprocessLMSCtx is preprocessLMS with the slide's full render context, which
+// the widgets that touch the bundle (playground) need for its files and public
+// path. The renderer calls this one.
+func preprocessLMSCtx(md string, ctx RenderContext) (string, []lmsIssue, error) {
+	choiceIDs, quizIDs := ctx.ChoiceIDs, ctx.QuizIDs
 	cat, err := loadCatalog()
 	if err != nil {
 		return md, nil, err
@@ -181,6 +189,12 @@ func preprocessLMS(md string, choiceIDs, quizIDs []string) (string, []lmsIssue, 
 		issues = append(issues, validateWidget(cat, args)...)
 		issues = append(issues, validateChoiceRef(args, choiceIDs)...)
 		issues = append(issues, validateGroupRef(args, "quiz", "t_quiz", quizIDs)...)
+		if args["t"] == "playground" {
+			// needs the bundle (files to copy) as well as the args; see renderLMS.
+			html, pgIssues := renderPlayground(args, ctx)
+			issues = append(issues, pgIssues...)
+			return html
+		}
 		return renderLMS(args)
 	}
 	// Protect code so shortcode EXAMPLES in fences / inline code stay literal
@@ -293,6 +307,10 @@ func renderLMS(args map[string]string) string {
 		return renderItemType(args)
 	case "video":
 		return renderVideo(args)
+	case "playground":
+		// rendered in preprocessLMSCtx with the slide's context (it copies the
+		// playground's folder); reaching here means no bundle, so render nothing.
+		return ""
 	}
 	payload, _ := json.Marshal(args)
 	return `<lms param='` + html.EscapeString(string(payload)) + `'></lms>`

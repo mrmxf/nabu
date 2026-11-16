@@ -259,6 +259,7 @@ func TestPresentationalWidgetsRenderServerSide(t *testing.T) {
 		`{{< LMS t="banner" text="x" >}}`,
 		`{{< LMS t="itemtype" kind="page" >}}`,
 		`{{< LMS t="video" src="E0hrcDO3Noc" >}}`,
+		`{{< LMS t="playground" src="play/index.html" >}}`,
 	} {
 		if out := renderBody(t, src); strings.Contains(out, "<lms ") {
 			t.Errorf("%s should render server-side, got:\n%s", src, out)

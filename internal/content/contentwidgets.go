@@ -1,8 +1,11 @@
 package content
 
 import (
+	"fmt"
 	"html"
+	"io/fs"
 	"net/url"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -330,4 +333,119 @@ func safeHTTPURL(raw string) string {
 		return ""
 	}
 	return html.EscapeString(u.String())
+}
+
+// cssLengthRe whitelists a playground height: a positive number and a unit.
+var cssLengthRe = regexp.MustCompile(`^[0-9]{1,4}(\.[0-9]{1,2})?(px|rem|em|vh|svh|dvh)$`)
+
+// remoteLoadRe finds a playground file reaching for the internet: an http(s)
+// URL in src=/href=, an import (static, dynamic or CSS @import), url(…) or
+// fetch(…). Generous on purpose: a false WARNING costs a glance, a missed one
+// costs a dead slide in a classroom with no Wi-Fi.
+var remoteLoadRe = regexp.MustCompile(
+	`(?i)(?:\b(?:src|href)\s*=\s*["']?|\bimport\s*(?:[^;"'()]*?\bfrom\s*)?\(?\s*["'` + "`" + `]|\burl\(\s*["']?|\bfetch\(\s*["'` + "`" + `])\s*https?://`)
+
+// pgScanned are the copied files the remote-load scan reads.
+var pgScanned = map[string]bool{".html": true, ".htm": true, ".js": true, ".mjs": true, ".css": true}
+
+// renderPlayground emits a sandboxed <iframe> for an author-written web page
+// that lives in a folder of the slide's bundle, and copies that whole folder
+// into the public tree beside the slide.
+//
+// The iframe gets sandbox="allow-scripts" and NOT allow-same-origin: the page
+// runs on an opaque origin, so it cannot read Nabu's auth token (localStorage),
+// cookies, or call PocketBase as the student. That one attribute is the whole
+// security model; never add allow-same-origin here. referrerpolicy=no-referrer
+// keeps slide URLs out of anything the page does fetch.
+//
+// ERRORs: src missing (reported by the catalogue), not .html, outside the bundle
+// or in the bundle root, a folder over copyBundleDir's caps, or the page not in
+// the folder. Any error renders nothing. A remote http(s) load in the copied
+// .html/.js/.css is a WARNING: it works online and fails in a classroom.
+func renderPlayground(args map[string]string, ctx RenderContext) (string, []lmsIssue) {
+	raw := strings.TrimSpace(args["src"])
+	if raw == "" {
+		return "", nil // the catalogue already reports the missing required arg
+	}
+	fail := func(msg string) (string, []lmsIssue) {
+		return "", []lmsIssue{{StatusErrors, "LMS playground: " + msg}}
+	}
+	if isRemoteOrAbsolute(raw) || !withinBundle(raw) {
+		return fail(fmt.Sprintf("src %q must be a page inside the slide's bundle, e.g. play/index.html", raw))
+	}
+	src := path.Clean(raw)
+	if !strings.EqualFold(path.Ext(src), ".html") {
+		return fail(fmt.Sprintf("src %q must be an .html page", raw))
+	}
+	dir := path.Dir(src)
+	if dir == "." {
+		return fail(fmt.Sprintf("src %q must be in its own folder (e.g. play/index.html), "+
+			"so the slide's own files aren't published with it", raw))
+	}
+
+	refs, issues := copyBundleDir(ctx.Source, ctx.BundleDir, ctx.PublicRel, dir, ctx.Assets)
+	for _, is := range issues {
+		if is.Level == StatusErrors {
+			return "", []lmsIssue{{StatusErrors, "LMS playground: " + is.Msg}}
+		}
+	}
+	found := false
+	for _, r := range refs {
+		if r == src {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return fail(fmt.Sprintf("page not found: %s", ctx.Source.Where(path.Join(ctx.BundleDir, src))))
+	}
+	if remote := remoteLoads(ctx, refs); len(remote) > 0 {
+		issues = append(issues, lmsIssue{StatusWarnings, fmt.Sprintf(
+			"LMS playground loads remote content (%s); it will fail offline", strings.Join(remote, ", "))})
+	}
+
+	style := "--lms-pg-h:28rem"
+	if r := strings.TrimSpace(args["ratio"]); ratioRe.MatchString(r) {
+		style = "--lms-pg-ratio:" + strings.Replace(r, ":", "/", 1)
+	} else if h := strings.TrimSpace(args["height"]); h != "" {
+		if cssLengthRe.MatchString(h) {
+			style = "--lms-pg-h:" + h
+		} else {
+			issues = append(issues, lmsIssue{StatusWarnings, fmt.Sprintf(
+				"LMS playground: height %q is not a CSS length like 28rem or 400px; using 28rem", h)})
+		}
+	}
+	title := args["title"]
+	if title == "" {
+		title = "Playground"
+	}
+	pageURL := (&url.URL{Path: "/" + path.Join(ctx.PublicRel, src)}).EscapedPath() + "#theme=light"
+
+	out := `<div class="lms-playground" style="` + html.EscapeString(style) + `">` +
+		`<iframe src="` + html.EscapeString(pageURL) + `" title="` + html.EscapeString(title) +
+		`" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer"></iframe>`
+	if args["fullscreen"] != "false" {
+		out += `<button type="button" class="lms-pg-full" aria-label="Full screen" hidden>⤢</button>`
+	}
+	return out + `</div>`, issues
+}
+
+// remoteLoads returns the copied playground files (bundle-relative) that load
+// something over http(s), at most three, plus "…" when there are more.
+func remoteLoads(ctx RenderContext, refs []string) []string {
+	var hits []string
+	for _, r := range refs {
+		if !pgScanned[strings.ToLower(path.Ext(r))] {
+			continue
+		}
+		b, err := fs.ReadFile(ctx.Source.FS, path.Join(ctx.BundleDir, r))
+		if err != nil || !remoteLoadRe.Match(b) {
+			continue
+		}
+		if len(hits) == 3 {
+			return append(hits, "…")
+		}
+		hits = append(hits, r)
+	}
+	return hits
 }

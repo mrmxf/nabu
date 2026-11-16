@@ -29,7 +29,7 @@ func playTree() fstest.MapFS {
 
 func TestCopyBundleDirCopiesFolder(t *testing.T) {
 	sink := &recSink{}
-	n, issues := copyBundleDir(source.Embed(playTree(), "content"), "c/l/s", "content/c/l/s", "play", sink)
+	refs, issues := copyBundleDir(source.Embed(playTree(), "content"), "c/l/s", "content/c/l/s", "play", sink)
 	if len(issues) != 0 {
 		t.Fatalf("issues = %+v", issues)
 	}
@@ -45,8 +45,8 @@ func TestCopyBundleDirCopiesFolder(t *testing.T) {
 		"content/c/l/s/play/fonts/f.woff2",
 		"content/c/l/s/play/index.html",
 	}
-	if n != len(want) || strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Errorf("copied %d:\n%s\nwant:\n%s", n, strings.Join(got, "\n"), strings.Join(want, "\n"))
+	if len(refs) != len(want) || strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("copied %d:\n%s\nwant:\n%s", len(refs), strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
@@ -62,9 +62,9 @@ func TestCopyBundleDirRejects(t *testing.T) {
 		{"notes.txt", "folder not found"}, // a file, not a folder
 	} {
 		sink := &recSink{}
-		n, issues := copyBundleDir(tree, "c/l/s", "content/c/l/s", tc.dir, sink)
-		if n != 0 || len(sink.copied) != 0 {
-			t.Errorf("%q: copied %d files, want none", tc.dir, n)
+		refs, issues := copyBundleDir(tree, "c/l/s", "content/c/l/s", tc.dir, sink)
+		if n := len(refs); n != 0 || len(sink.copied) != 0 {
+			t.Errorf("%q: copied %d files, want none", tc.dir, len(refs))
 		}
 		if len(issues) != 1 || issues[0].Level != StatusErrors || !strings.Contains(issues[0].Msg, tc.msg) {
 			t.Errorf("%q: issues = %+v, want one ERROR containing %q", tc.dir, issues, tc.msg)
@@ -94,7 +94,8 @@ func TestCopyBundleDirCaps(t *testing.T) {
 		"at the cap":     {atCap, false},
 	} {
 		sink := &recSink{}
-		n, issues := copyBundleDir(source.Embed(tc.fs, "content"), "s", "content/s", "play", sink)
+		refs, issues := copyBundleDir(source.Embed(tc.fs, "content"), "s", "content/s", "play", sink)
+		n := len(refs)
 		if tc.wantErr {
 			if n != 0 || len(sink.copied) != 0 || len(issues) != 1 || !strings.Contains(issues[0].Msg, "too big") {
 				t.Errorf("%s: n=%d copied=%d issues=%+v, want nothing copied and one 'too big' ERROR",
@@ -108,10 +109,10 @@ func TestCopyBundleDirCaps(t *testing.T) {
 	}
 }
 
-// A nil sink validates without copying (no panic, no issues for a good folder).
+// A nil sink lists and validates without copying (no panic, no issues).
 func TestCopyBundleDirNilSink(t *testing.T) {
-	if n, issues := copyBundleDir(source.Embed(playTree(), "content"), "c/l/s", "content/c/l/s", "play", nil); n != 0 || len(issues) != 0 {
-		t.Errorf("nil sink: n=%d issues=%+v", n, issues)
+	if refs, issues := copyBundleDir(source.Embed(playTree(), "content"), "c/l/s", "content/c/l/s", "play", nil); len(refs) != 5 || len(issues) != 0 {
+		t.Errorf("nil sink: refs=%v issues=%+v", refs, issues)
 	}
 }
 
