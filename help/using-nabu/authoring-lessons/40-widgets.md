@@ -205,15 +205,76 @@ nothing.
 {{< LMS t="video" src="https://youtu.be/E0hrcDO3Noc" title="Workflow tools" >}}
 ```
 
-`playground` — a small interactive page you write yourself, shown in a frame.
-Put it in a folder in the slide's bundle; `src` names its `.html` start page.
-It runs sandboxed (it can't see the student's sign-in or talk to Nabu) and
-must work offline: anything it loads from the internet earns a warning.
-Optional: `title`, `height` (default `28rem`), `ratio`, `fullscreen`.
+`playground` — your own small interactive web page in a frame. See
+**Playgrounds** below.
+
+## Playgrounds
+
+A `playground` shows a small web page you write yourself (HTML, CSS and
+JavaScript) inside the slide: a simulator, a calculator, a "click to see what
+happens" diagram. [Try one](help:authoring-lessons#playground).
+
+**Folder layout.** A playground lives in a folder of a leaf-bundle slide, and
+`src` names its start page:
+
+```
+content/my-course/my-lesson/
+  30-mixer/
+    index.md            # the slide: {{< LMS t="playground" src="play/index.html" >}}
+    play/
+      index.html        # the start page
+      mixer.js          # anything else it needs, in sub-folders if you like
+```
+
+Nabu copies the **whole folder** with the slide. Put the page in its own folder
+(`play/`, not next to `index.md`), so the slide's own files aren't published with
+it. Hidden files (`.git`, `.DS_Store`) are skipped. The limit is 200 files and
+20 MB per playground.
 
 ```
 {{< LMS t="playground" src="play/index.html" title="Mix a colour" >}}
 ```
+
+| Param | Default | What it does |
+|---|---|---|
+| `src` | (required) | The start page, relative to the slide: an `.html` file in a folder. |
+| `title` | `Playground` | Names the frame for screen readers. |
+| `height` | `28rem` | Starting height (`28rem`, `400px`, `60vh`). A page using the starter kit resizes itself to fit. |
+| `ratio` | — | A fixed shape such as `16:9`. Wins over `height` and over the page's own resizing. |
+| `fullscreen` | `true` | `false` hides the full-screen button. |
+
+**The sandbox rule.** The page runs with scripts allowed but in a separate,
+locked-down space. It can't see the student's sign-in, read their work or talk
+to Nabu's server, so a playground can't leak anything even if it has a bug. It
+also can't use the browser's storage or cookies: keep state in variables.
+
+**The offline rule.** Everything the page uses must be in its folder. A file that
+loads anything from the internet (an `http://` or `https://` script, stylesheet,
+font, `import`, `url(…)` or `fetch(…)`) gets a WARNING on the slide's content
+status, because it breaks in a classroom with no Wi-Fi.
+
+**The starter kit.** Two files that every Nabu serves, so they also work offline:
+
+```html
+<link rel="stylesheet" href="/nabu-play.css">
+<script src="/nabu-play.js"></script>
+```
+
+- `nabu-play.css` makes plain HTML (text, buttons, inputs, sliders, code,
+  tables) look like Nabu, in light and dark. Use its `--play-*` colours
+  (`--play-text`, `--play-primary`, `--play-surface`, …) in your own CSS, and the
+  helpers `.panel`, `.row`, `.good`, `.bad`, `.warn`, `.muted`.
+- `nabu-play.js` follows the student's light/dark choice, sizes the frame to the
+  page, and gives you `nabuPlay.theme()`, `nabuPlay.onTheme(fn)` (redraw a
+  canvas when the theme changes) and `nabuPlay.resize()`.
+  `nabuPlay.emit(key, value)` exists but Nabu doesn't save the value yet.
+- Load it as a plain `<script>`, not `type="module"`: the locked-down page
+  can't load modules from Nabu. Your own scripts in the folder can be anything.
+- Avoid `height: 100%` or `vh` heights on `html`/`body`: the frame grows to fit
+  the page, so a page that grows to fit the frame never settles.
+
+A page also works opened on its own (double-click `index.html`); without Nabu
+it simply follows the computer's light/dark setting.
 
 ## Self-check quizzes
 

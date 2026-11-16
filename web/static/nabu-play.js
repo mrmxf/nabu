@@ -69,10 +69,13 @@
 			send({ nabu: 'play', type: 'height', px: px });
 		}
 	}
+	// setTimeout, not requestAnimationFrame: browsers pause rAF in an off-screen
+	// cross-origin frame, so a playground below the fold would keep its default
+	// height until scrolled to, then jump.
 	function queueHeight() {
 		if (queued) return;
 		queued = true;
-		requestAnimationFrame(postHeight);
+		setTimeout(postHeight, 16);
 	}
 	function startHeight() {
 		queueHeight();

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colour mixer</title>
+<link rel="stylesheet" href="/nabu-play.css">
+<script src="/nabu-play.js"></script>
+<style>
+  .mixer { display: grid; grid-template-columns: 4rem 1fr 3rem; gap: 0.5rem 0.75rem; align-items: center; max-width: 30rem; }
+  .mixer label { margin: 0; }
+  .mixer output { font-family: var(--play-mono); text-align: right; }
+  #swatch { height: 4rem; border-radius: var(--play-radius); border: 1px solid var(--play-border); margin: 1rem 0; }
+</style>
+</head>
+<body>
+  <h2>Mix a colour</h2>
+  <div class="mixer">
+    <label for="r">Red</label><input type="range" id="r" min="0" max="255" value="200"><output id="rv"></output>
+    <label for="g">Green</label><input type="range" id="g" min="0" max="255" value="120"><output id="gv"></output>
+    <label for="b">Blue</label><input type="range" id="b" min="0" max="255" value="40"><output id="bv"></output>
+  </div>
+  <div id="swatch"></div>
+  <p class="muted">As CSS: <code id="css"></code></p>
+  <script src="mixer.js"></script>
+</body>
+</html>
