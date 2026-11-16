@@ -238,3 +238,53 @@
 [data-theme="dark"] .pi-tax-3.label { background: var(--bg1); }
 [data-theme="dark"] .pi-tax-4.label { background: var(--bg4); }
 
+
+/* ≡≡≡  3. Playground widget  ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ */
+/* A sandboxed iframe of an author's page (contentwidgets.go renderPlayground,
+   web/src/lib/lms/playground.ts). Height comes from --lms-pg-h (authored, then
+   set by the page through the starter kit); an authored --lms-pg-ratio wins. */
+.lms-playground {
+  position: relative;
+  margin: 1.5rem 0;
+  max-width: 100%;
+  height: var(--lms-pg-h, 28rem);
+  border: 1px solid var(--stylus-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--pi-bg);
+}
+.lms-playground[style*="--lms-pg-ratio"] {
+  height: auto;
+  aspect-ratio: var(--lms-pg-ratio);
+}
+.lms-playground iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+.lms-playground .lms-pg-full {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  margin: 0;
+  padding: 0.15rem 0.45rem;
+  font-size: 1rem;
+  line-height: 1.2;
+  color: var(--pi-body);
+  background: var(--pi-bg);
+  border: 1px solid var(--stylus-border);
+  border-radius: 6px;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.lms-playground .lms-pg-full:hover,
+.lms-playground .lms-pg-full:focus-visible { opacity: 1; }
+.lms-playground .lms-pg-full[hidden] { display: none; }
+.lms-playground:fullscreen {
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}

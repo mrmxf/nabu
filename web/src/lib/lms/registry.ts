@@ -12,6 +12,7 @@ import LmsBrowser from './LmsBrowser.svelte';
 import LmsUploader from './LmsUploader.svelte';
 import LmsNabuInfo from './LmsNabuInfo.svelte';
 import LmsQuiz from './LmsQuiz.svelte';
+import { hydratePlaygrounds } from './playground';
 import type { ChoiceGroup, AgentJob, QuizGroup, QuizAnswer } from '$lib/types';
 import { agentConfig, type GroupDoc } from '$lib/yjs/pbProvider';
 
@@ -299,6 +300,9 @@ export function hydrateLms(
 	const cleanups: Array<() => void> = [];
 	for (const el of Array.from(root.querySelectorAll<HTMLElement>('.lms-postit')))
 		cleanups.push(wirePostit(el));
+	// Playgrounds are server-rendered sandboxed iframes: wire theme, height and
+	// full screen (see playground.ts).
+	cleanups.push(hydratePlaygrounds(root));
 
 	return () => {
 		mounted.forEach((m) => unmount(m));
