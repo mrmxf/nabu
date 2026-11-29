@@ -1,0 +1,96 @@
+
+/* For styling rendered Markdown in Joplin */
+
+/* Set to match Joplin's theme: light | dark */
+:root { --mode: dark; }
+
+/* ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ List levels - colors ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ */
+:root {
+  /* base colours, tuned for a light background */
+  --ll1-base: #111133;
+  --ll2-base: #333399;
+  --ll3-base: #5555aa;
+  --ll4-base: #7777aa;
+  --ll5-base: #7777cc;
+
+  --ll1: var(--ll1-base);
+  --ll2: var(--ll2-base);
+  --ll3: var(--ll3-base);
+  --ll4: var(--ll4-base);
+  --ll5: var(--ll5-base);
+}
+
+/* dark mode: same hue and chroma, lightness inverted.
+   A style query tests the parent, so it runs on body and reads --mode from :root. */
+@container style(--mode: dark) {
+  body {
+    --ll1: oklch(from var(--ll1-base) calc(1 - l) c h);
+    --ll2: oklch(from var(--ll2-base) calc(1 - l) c h);
+    --ll3: oklch(from var(--ll3-base) calc(1 - l) c h);
+    --ll4: oklch(from var(--ll4-base) calc(1 - l) c h);
+    --ll5: oklch(from var(--ll5-base) calc(1 - l) c h);
+  }
+}
+
+:is(ol, ul, dl)                                                 { color: var(--ll1); }
+:is(ol, ul, dl) :is(ol, ul, dl)                                 { color: var(--ll2); }
+:is(ol, ul, dl) :is(ol, ul, dl) :is(ol, ul, dl)                 { color: var(--ll3); }
+:is(ol, ul, dl) :is(ol, ul, dl) :is(ol, ul, dl) :is(ol, ul, dl) { color: var(--ll4); }
+/* ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ List levels - numbers ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ */
+
+ol             {  list-style-type: decimal; }
+ol ol          {  list-style-type: lower-alpha; }
+ol ol ol       {  list-style-type: lower-roman; }
+ol ol ol ol    {  list-style-type: lower-alpha; }
+ol ol ol ol ol {  list-style-type: lower-roman; }
+
+ul             {  list-style-type: disc; }
+ul ul          {  list-style-type: circle; }
+ul ul ul       {  list-style-type: square; }
+ul ul ul ul    {  list-style-type: "→"; }
+ul ul ul ul ul {  list-style-type: "▸"; }
+
+/* ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ Monthly note taking ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ */
+:root {
+  --yy30: darkmagenta;
+  --yy29: darkolivegreen;
+  --yy28: tomato;
+  --yy27: navy;
+  --yy26: sienna;
+  --yy25: forestgreen;
+  --yy24: rebeccapurple;
+  --yy23: steelblue;
+  --yy22: firebrick;
+  --yy21: darkcyan;
+  --yy20: darkgoldenrod;
+  --yy19: darkslategray;
+}
+
+/* Month headings: id="YYMM" -> lightened year colour */
+[id^="30"] { background-color: oklch(from var(--yy30) min(1, calc(l + 0.2)) c h); }
+[id^="29"] { background-color: oklch(from var(--yy29) min(1, calc(l + 0.2)) c h); }
+[id^="28"] { background-color: oklch(from var(--yy28) min(1, calc(l + 0.2)) c h); }
+[id^="27"] { background-color: oklch(from var(--yy27) min(1, calc(l + 0.2)) c h); }
+[id^="26"] { background-color: oklch(from var(--yy26) min(1, calc(l + 0.2)) c h); }
+[id^="25"] { background-color: oklch(from var(--yy25) min(1, calc(l + 0.2)) c h); }
+[id^="24"] { background-color: oklch(from var(--yy24) min(1, calc(l + 0.2)) c h); }
+[id^="23"] { background-color: oklch(from var(--yy23) min(1, calc(l + 0.2)) c h); }
+[id^="22"] { background-color: oklch(from var(--yy22) min(1, calc(l + 0.2)) c h); }
+[id^="21"] { background-color: oklch(from var(--yy21) min(1, calc(l + 0.2)) c h); }
+[id^="20"] { background-color: oklch(from var(--yy20) min(1, calc(l + 0.2)) c h); }
+[id^="19"] { background-color: oklch(from var(--yy19) min(1, calc(l + 0.2)) c h); }
+
+/* Year headings: id="20YY". ID selectors outrank the [id^="20"] month rule above. */
+/* Year headings: exact id "20YY" */
+[id="2030"] { background-color: var(--yy30); }
+[id="2029"] { background-color: var(--yy29); }
+[id="2028"] { background-color: var(--yy28); }
+[id="2027"] { background-color: var(--yy27); }
+[id="2026"] { background-color: var(--yy26); }
+[id="2025"] { background-color: var(--yy25); }
+[id="2024"] { background-color: var(--yy24); }
+[id="2023"] { background-color: var(--yy23); }
+[id="2022"] { background-color: var(--yy22); }
+[id="2021"] { background-color: var(--yy21); }
+[id="2020"] { background-color: var(--yy20); }
+[id="2019"] { background-color: var(--yy19); }

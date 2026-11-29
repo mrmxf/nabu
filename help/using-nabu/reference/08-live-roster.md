@@ -29,11 +29,11 @@ Copy this, replace the rows with real people, and change `sample-lab` to your
 course's slug: the folder name under `content/`.
 
 ```csv
-email,name,role,courses
-teacher@nabu.example,Teacher Name,teacher,sample-lab
-alice@nabu.example,Alice Archer,student,sample-lab
-betty@nabu.example,Betty Brown,student,sample-lab
-ciara@nabu.example,Ciara Cole,student,sample-lab
+uid,email,name,role,courses
+teach,teacher@nabu.example,Teacher Name,teacher,sample-lab
+alice,alice@nabu.example,Alice Archer,student,sample-lab
+betty,betty@nabu.example,Betty Brown,student,sample-lab
+clair,ciara@nabu.example,Ciara Cole,student,sample-lab
 ```
 
 That is all a sign-in needs: no passwords, because every sign-in is an emailed code.
